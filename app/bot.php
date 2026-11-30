@@ -70,21 +70,21 @@ function bot_faq(): array
 function bot_words(string $lang): array
 {
     $w = [
-        'en' => ['hello' => "Bon bini! I'm the Dj'aki mi ta! helper. What can I help you with?", 'prices' => 'Prices', 'how' => 'How does it work?', 'partners' => 'Find a partner',
+        'en' => ['hello' => "Bon bini! I'm Kadi, the Dj'aki mi ta! helper 🌵 What can I help you with?", 'prices' => 'Prices', 'how' => 'How does it work?', 'partners' => 'Find a partner',
                  'points' => 'Points', 'family' => 'Which account?', 'more' => 'Other question', 'search' => 'Type a question or a place…', 'nothing' => "I couldn't find that. Try other words, or send us a message.",
                  'app' => 'Open the app', 'buy' => 'Get your account', 'login' => 'Log in', 'contact' => 'Send us a message', 'all' => 'See all partners', 'from' => 'from', 'year' => '1 year',
                  'prices_t' => 'Prices', 'prices_x' => 'Accounts from 10 days to 1 year. Pick yours at checkout.', 'partners_t' => 'Our partners', 'partners_x' => '{n} places where your account saves you money. Pick a category or type a name:',
-                 'points_t' => 'Points', 'found' => 'Partners', 'title' => "Dj'aki mi ta! helper", 'online' => 'Here to help', 'topics' => 'Other topics'],
-        'nl' => ['hello' => "Bon bini! Ik ben de hulp van Dj'aki mi ta!. Waarmee kan ik je helpen?", 'prices' => 'Prijzen', 'how' => 'Hoe werkt het?', 'partners' => 'Partner zoeken',
+                 'points_t' => 'Points', 'found' => 'Partners', 'title' => 'Kadi', 'online' => "Dj'aki mi ta! helper", 'topics' => 'Other topics'],
+        'nl' => ['hello' => "Bon bini! Ik ben Kadi, de hulp van Dj'aki mi ta! 🌵 Waarmee kan ik je helpen?", 'prices' => 'Prijzen', 'how' => 'Hoe werkt het?', 'partners' => 'Partner zoeken',
                  'points' => 'Punten', 'family' => 'Welk account?', 'more' => 'Andere vraag', 'search' => 'Typ een vraag of een plek…', 'nothing' => 'Dat kon ik niet vinden. Probeer andere woorden, of stuur ons een bericht.',
                  'app' => 'Open de app', 'buy' => 'Neem je account', 'login' => 'Inloggen', 'contact' => 'Stuur ons een bericht', 'all' => 'Alle partners', 'from' => 'vanaf', 'year' => '1 jaar',
                  'prices_t' => 'Prijzen', 'prices_x' => 'Accounts van 10 dagen tot 1 jaar. Kies de jouwe bij het afrekenen.', 'partners_t' => 'Onze partners', 'partners_x' => '{n} plekken waar je account je geld bespaart. Kies een categorie of typ een naam:',
-                 'points_t' => 'Punten', 'found' => 'Partners', 'title' => "Hulp van Dj'aki mi ta!", 'online' => 'Hier om te helpen', 'topics' => 'Andere onderwerpen'],
-        'pap' => ['hello' => "Bon bini! Mi ta e yudante di Dj'aki mi ta!. Kiko mi por yuda bo kuné?", 'prices' => 'Preis', 'how' => 'Kon e ta funshona?', 'partners' => 'Buska un partner',
+                 'points_t' => 'Punten', 'found' => 'Partners', 'title' => 'Kadi', 'online' => "Hulp van Dj'aki mi ta!", 'topics' => 'Andere onderwerpen'],
+        'pap' => ['hello' => "Bon bini! Mi ta Kadi, e yudante di Dj'aki mi ta! 🌵 Kiko mi por yuda bo kuné?", 'prices' => 'Preis', 'how' => 'Kon e ta funshona?', 'partners' => 'Buska un partner',
                   'points' => 'Punto', 'family' => 'Ki account?', 'more' => 'Otro pregunta', 'search' => 'Skirbi un pregunta òf un lugá…', 'nothing' => 'Mi no por a haña esei. Purba otro palabra, òf manda nos un mensahe.',
                   'app' => 'Habri e app', 'buy' => 'Kumpra bo account', 'login' => 'Log in', 'contact' => 'Manda nos un mensahe', 'all' => 'Tur partner', 'from' => 'for di', 'year' => '1 aña',
                   'prices_t' => 'Preis', 'prices_x' => 'Account di 10 dia te 1 aña. Skohe esun di bo na checkout.', 'partners_t' => 'Nos partnernan', 'partners_x' => '{n} lugá kaminda bo account ta spar bo plaka. Skohe un kategoria òf skirbi un nòmber:',
-                  'points_t' => 'Punto', 'found' => 'Partnernan', 'title' => "Yudante di Dj'aki mi ta!", 'online' => 'Aki pa yuda', 'topics' => 'Otro tema'],
+                  'points_t' => 'Punto', 'found' => 'Partnernan', 'title' => 'Kadi', 'online' => "Yudante di Dj'aki mi ta!", 'topics' => 'Otro tema'],
     ];
     return $w[$lang] ?? $w['en'];
 }

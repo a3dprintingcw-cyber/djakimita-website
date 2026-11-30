@@ -232,8 +232,8 @@ admin_head('Settings', 'settings');
 </form>
 
 <form method="post" class="ad-box ad-form"><?= csrf_field() ?>
-  <h2 class="full" style="margin-top:0">Website helper bot</h2>
-  <label class="check full"><input type="checkbox" name="bot_on" value="1"<?= (string) setting('bot_on', '1') !== '0' ? ' checked' : '' ?>> <span><strong>Show the cactus helper</strong> in the corner of the website. It answers questions about prices, accounts, partners, points and how it works, in English, Dutch and Papiamento. Free, no AI: answers come from the website itself, so they are always up to date.</span></label>
+  <h2 class="full" style="margin-top:0">Kadi, the website helper</h2>
+  <label class="check full"><input type="checkbox" name="bot_on" value="1"<?= (string) setting('bot_on', '1') !== '0' ? ' checked' : '' ?>> <span><strong>Show Kadi</strong>, our cactus, in the corner of the website. It answers questions about prices, accounts, partners, points and how it works, in English, Dutch and Papiamento. Free, no AI: answers come from the website itself, so they are always up to date.</span></label>
   <div class="full"><button class="btn btn-sm" name="action" value="bot">Save</button></div>
 </form>
 

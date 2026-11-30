@@ -41,21 +41,21 @@
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = document.createElement('button');
-  btn.id = 'djk-bot-btn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Help');
+  btn.id = 'djk-bot-btn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Kadi, the Dj\'aki mi ta! helper');
   document.body.appendChild(btn);
 
   var tip = null;
   try {
     if (!sessionStorage.getItem('djk_bot_tip')) {
       tip = document.createElement('div'); tip.id = 'djk-bot-tip';
-      tip.textContent = { en: 'Questions? Ask me! 🌵', nl: 'Vragen? Vraag het mij! 🌵', pap: 'Pregunta? Puntra mi! 🌵' }[lang];
+      tip.textContent = { en: 'Questions? Ask Kadi! 🌵', nl: 'Vragen? Vraag het Kadi! 🌵', pap: 'Pregunta? Puntra Kadi! 🌵' }[lang];
       setTimeout(function () { if (tip && !open) document.body.appendChild(tip); }, 2500);
       tip.onclick = toggle;
     }
   } catch (e) {}
 
   var box = document.createElement('div'); box.id = 'djk-bot'; box.setAttribute('role', 'dialog');
-  box.innerHTML = '<div class="hd"><img src="/assets/img/bot/face.jpg" alt=""><div><b></b><small></small></div><button type="button" aria-label="Close">×</button></div>' +
+  box.innerHTML = '<div class="hd"><img src="/assets/img/bot/face.jpg" alt="Kadi"><div><b></b><small></small></div><button type="button" aria-label="Close">×</button></div>' +
     '<div class="msgs" aria-live="polite"></div><form><input type="text" maxlength="120" autocomplete="off"><button type="submit" aria-label="Send">➤</button></form>';
   document.body.appendChild(box);
   var msgs = box.querySelector('.msgs'), input = box.querySelector('input');
@@ -131,7 +131,7 @@
     if (open && !W) {
       fetch('/bot.php?t=hello&lang=' + lang, { credentials: 'same-origin' }).then(function (r) { return r.json(); })
         .then(function (d) { W = d.words; start(); input.focus(); })
-        .catch(function () { W = { title: "Dj'aki mi ta!", online: '', search: '', hello: 'Bon bini!', nothing: 'Please send us a message.', contact: 'Contact', topics: '', prices: 'Prices', how: 'How?', partners: 'Partners', family: 'Accounts', points: 'Points', more: 'More' }; start(); });
+        .catch(function () { W = { title: 'Kadi', online: '', search: '', hello: 'Bon bini!', nothing: 'Please send us a message.', contact: 'Contact', topics: '', prices: 'Prices', how: 'How?', partners: 'Partners', family: 'Accounts', points: 'Points', more: 'More' }; start(); });
     } else if (open) { input.focus(); }
   }
 })();

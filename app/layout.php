@@ -168,7 +168,7 @@ function page_footer(): void
   <a href="/?preview=0" style="color:#e8b84a;display:block;margin-top:4px">Stop preview, back to the backend</a>
 </div>
 <?php endif; ?>
-<?php if ((string) setting('bot_on', '1') !== '0'): ?><script src="/assets/js/bot.js?v=1" defer></script><?php endif; ?>
+<?php if ((string) setting('bot_on', '1') !== '0'): ?><script src="/assets/js/bot.js?v=2" defer></script><?php endif; ?>
 </body>
 </html>
     <?php
