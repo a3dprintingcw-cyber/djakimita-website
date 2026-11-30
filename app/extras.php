@@ -393,25 +393,31 @@ function daily_jobs(bool $force = false): array
         $done['birthdays'] = $sentTo;
     }
 
-    // 2. Daily summary for staff: yesterday's sales, visits at partners and app views
-    if (setting('notify_daily', '1') === '1' && staff_emails()) {
-        $y = date('Y-m-d', strtotime('-1 day'));
-        $q = fn(string $sql) => (function () use ($sql, $y) { $s = db()->prepare($sql); $s->execute(['d' => $y]); return $s; })();
-        $orders = $q("SELECT LOWER(COALESCE(currency, 'eur')) cur, COUNT(DISTINCT token) n FROM sale_receits WHERE status = 1 AND DATE(dia_orario) = :d GROUP BY cur")->fetchAll();
-        $scans = $q('SELECT TRIM(v.name) name, COUNT(*) n FROM client_package_info i JOIN voucher_company v ON v.id = i.company_id WHERE DATE(i.date) = :d GROUP BY v.id ORDER BY n DESC')->fetchAll();
-        $views = (int) $q('SELECT COALESCE(SUM(view_count), 0) FROM client_view_history WHERE date = :d')->fetchColumn();
-        $topViews = $q('SELECT TRIM(v.name) name, SUM(h.view_count) n FROM client_view_history h JOIN voucher_company v ON v.id = h.company_id WHERE h.date = :d GROUP BY v.id ORDER BY n DESC LIMIT 5')->fetchAll();
+    // 2. Weekly summary for staff (sent once per week, on the first run from Monday on): last week's sales, visits and app views
+    $wk = date('Y-m-d', strtotime('monday this week'));
+    if (setting('notify_daily', '1') === '1' && staff_emails() && setting('weekly_last', '') !== $wk) {
+        $first = setting('weekly_last', '') === '';
+        set_setting('weekly_last', $wk);
+        $a = date('Y-m-d', strtotime($wk . ' -7 days'));
+        $b = date('Y-m-d', strtotime($wk . ' -1 day'));
+        $q = fn(string $sql) => (function () use ($sql, $a, $b) { $s = db()->prepare($sql); $s->execute(['a' => $a, 'b' => $b]); return $s; })();
+        $orders = $q("SELECT LOWER(COALESCE(currency, 'eur')) cur, COUNT(DISTINCT token) n FROM sale_receits WHERE status = 1 AND DATE(dia_orario) BETWEEN :a AND :b GROUP BY cur")->fetchAll();
+        $scans = $q('SELECT TRIM(v.name) name, COUNT(*) n FROM client_package_info i JOIN voucher_company v ON v.id = i.company_id WHERE DATE(i.date) BETWEEN :a AND :b GROUP BY v.id ORDER BY n DESC')->fetchAll();
+        $views = (int) $q('SELECT COALESCE(SUM(view_count), 0) FROM client_view_history WHERE date BETWEEN :a AND :b')->fetchColumn();
+        $topViews = $q('SELECT TRIM(v.name) name, SUM(h.view_count) n FROM client_view_history h JOIN voucher_company v ON v.id = h.company_id WHERE h.date BETWEEN :a AND :b GROUP BY v.id ORDER BY n DESC LIMIT 10')->fetchAll();
         $checks = (int) db()->query('SELECT COUNT(*) FROM holder_verifications WHERE status = 0')->fetchColumn();
         $esims = (int) db()->query('SELECT COUNT(*) FROM esim WHERE confirmed = 1')->fetchColumn();
         $li = fn(array $rows) => $rows ? '<ul>' . implode('', array_map(fn($r) => '<li>' . e($r['name']) . ': ' . (int) $r['n'] . '</li>', $rows)) . '</ul>' : '<p style="color:#4f5d52">None.</p>';
-        $body = '<p style="color:#4f5d52">' . e(date('l j F Y', strtotime($y))) . '</p>'
+        $body = '<p style="color:#4f5d52">' . e(date('j M', strtotime($a)) . ' to ' . date('j M Y', strtotime($b))) . '</p>'
             . '<h2 style="font-size:16px">Paid orders</h2>' . ($orders ? '<ul>' . implode('', array_map(fn($o) => '<li>' . (int) $o['n'] . ' in ' . e(strtoupper($o['cur'])) . '</li>', $orders)) . '</ul>' : '<p style="color:#4f5d52">None.</p>')
             . '<h2 style="font-size:16px">Card used at partners (' . array_sum(array_column($scans, 'n')) . ')</h2>' . $li($scans)
             . '<h2 style="font-size:16px">Partner pages opened in the app (' . $views . ')</h2>' . $li($topViews)
             . ($checks || $esims ? '<p style="background:#fbf3dc;padding:10px;border-radius:8px">Waiting for you: ' . $checks . ' card check(s), ' . $esims . ' eSIM(s) to send.</p>' : '')
             . '<p><a href="' . e($base . '/admin/stats.php') . '">See charts in the backend</a></p>';
-        notify_staff("Dj'aki mi ta! yesterday: " . date('j M', strtotime($y)), dm_mail('Yesterday at Dj\'aki mi ta!', $body));
-        $done['summary'] = true;
+        if (!$first) {
+            notify_staff("Dj'aki mi ta! last week: " . date('j M', strtotime($a)) . ' to ' . date('j M', strtotime($b)), dm_mail('Last week at Dj\'aki mi ta!', $body));
+            $done['summary'] = true;
+        }
     }
     return $done;
 }

@@ -268,7 +268,7 @@ admin_head('Settings', 'settings');
   <label class="check full"><input type="checkbox" name="notify_esim" value="1"<?= setting('notify_esim', '1') === '1' ? ' checked' : '' ?>> <span>Email me when an eSIM is bought</span></label>
   <label class="check full"><input type="checkbox" name="notify_checks" value="1"<?= setting('notify_checks', '1') === '1' ? ' checked' : '' ?>> <span>Email me when someone sends photos for the account check</span></label>
   <label class="check full"><input type="checkbox" name="notify_contact" value="1"<?= setting('notify_contact', '1') === '1' ? ' checked' : '' ?>> <span>Email me when someone uses "Send us a message" on the website</span></label>
-  <label class="check full"><input type="checkbox" name="notify_daily" value="1"<?= setting('notify_daily', '1') === '1' ? ' checked' : '' ?>> <span>Every morning: summary of yesterday (sales, which partners were visited, app views)</span></label>
+  <label class="check full"><input type="checkbox" name="notify_daily" value="1"<?= setting('notify_daily', '1') === '1' ? ' checked' : '' ?>> <span>Every Monday: summary of last week (sales, which partners were visited, app views)</span></label>
   <h2 class="full">Birthday message</h2>
   <label class="check full"><input type="checkbox" name="birthday_on" value="1"<?= setting('birthday_on', '1') === '1' ? ' checked' : '' ?>> <span>Send account holders an email on their birthday (only people with an active account)</span></label>
   <div class="full"><label>Message (leave empty for the standard text)</label><textarea name="birthday_text" rows="3" placeholder="Today is your day! The whole Dj'aki mi ta! team wishes you a happy birthday."><?= e((string) setting('birthday_text', '')) ?></textarea></div>
