@@ -8,11 +8,17 @@
   var W = null, open = false;
 
   var css = '' +
-    '#djk-bot-btn{position:fixed;right:18px;bottom:18px;z-index:80;width:66px;height:66px;border-radius:50%;border:3px solid #fff;padding:0;cursor:pointer;' +
-    'background:#1c5a1d url(/assets/img/bot/face.jpg) center/cover;box-shadow:0 8px 24px rgba(0,0,0,.28);transition:transform .15s}' +
-    '#djk-bot-btn:hover{transform:scale(1.06)}' +
-    '#djk-bot-tip{position:fixed;right:94px;bottom:34px;z-index:80;background:#fff;color:#12301a;font:600 14px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:14px 14px 4px 14px;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer}' +
-    '#djk-bot{position:fixed;right:18px;bottom:96px;z-index:81;width:370px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 120px);background:#f6f8f3;border-radius:22px;' +
+    // Kadi himself (cut out, no background) stands in the corner, coming up from the bottom edge
+    '#djk-bot-btn{position:fixed;right:10px;bottom:0;z-index:80;width:auto;height:128px;padding:0;border:0;background:none;cursor:pointer;' +
+    'filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));transform-origin:50% 100%;transition:transform .2s;animation:djkPeek .6s ease-out}' +
+    '#djk-bot-btn img{height:100%;width:auto;display:block}' +
+    '#djk-bot-btn:hover{transform:rotate(-4deg) scale(1.05)}#djk-bot-btn:active{transform:scale(.96)}' +
+    '#djk-bot-btn.open{transform:translateY(18px) scale(.9)}' +
+    '@keyframes djkPeek{from{transform:translateY(100%)}to{transform:translateY(0)}}' +
+    '@keyframes djkWave{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(5deg)}}' +
+    '#djk-bot-btn.wave{animation:djkWave .9s ease-in-out 2}' +
+    '#djk-bot-tip{position:fixed;right:118px;bottom:84px;z-index:80;background:#fff;color:#12301a;font:600 14px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:14px 14px 4px 14px;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer}' +
+    '#djk-bot{position:fixed;right:18px;bottom:138px;z-index:81;width:370px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 120px);background:#f6f8f3;border-radius:22px;' +
     'box-shadow:0 18px 50px rgba(0,0,0,.3);display:none;flex-direction:column;overflow:hidden;font:15px/1.45 system-ui,-apple-system,sans-serif;color:#1d2b20}' +
     '#djk-bot.on{display:flex}' +
     '#djk-bot .hd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#123d16,#2f8f3a);color:#fff}' +
@@ -39,11 +45,13 @@
     '#djk-bot input:focus{border-color:#2f8f3a}' +
     '#djk-bot form button{border:0;background:#2f8f3a;color:#fff;border-radius:999px;width:44px;font-size:18px;cursor:pointer}' +
     '#djk-bot .dots{display:inline-block;letter-spacing:2px;color:#8a978c}' +
-    '@media (max-width:480px){#djk-bot{right:8px;left:8px;width:auto;bottom:90px;height:calc(100vh - 110px)}#djk-bot-tip{display:none}}';
+    '@media (max-width:480px){#djk-bot-btn{height:104px;right:4px}#djk-bot{right:8px;left:8px;width:auto;bottom:108px;height:calc(100vh - 128px)}#djk-bot-tip{right:96px;bottom:66px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = document.createElement('button');
   btn.id = 'djk-bot-btn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Kadi, the Dj\'aki mi ta! helper');
+  btn.innerHTML = '<picture><source srcset="/assets/img/bot/kadi.webp" type="image/webp"><img src="/assets/img/bot/kadi.png" alt=""></picture>';
+  setTimeout(function () { if (!open) { btn.classList.add('wave'); setTimeout(function () { btn.classList.remove('wave'); }, 2000); } }, 2600);
   document.body.appendChild(btn);
 
   var tip = null;
@@ -124,7 +132,7 @@
     box.querySelector('.hd b').textContent = W.title;
     box.querySelector('.hd small').textContent = W.online;
     input.placeholder = W.search;
-    botRow('<img class="hello" src="/assets/img/bot/hello.jpg" alt="">' + esc(W.hello) + topics());
+    botRow('<img class="hello" src="/assets/img/bot/hello.jpg?v=2" alt="Kadi">' + esc(W.hello) + topics());
   }
   // While Kadi is open on a phone, the page behind stays where it is
   var lockY = 0, small = function () { return window.matchMedia('(max-width: 640px)').matches; };
@@ -145,6 +153,7 @@
   function toggle() {
     open = !open;
     box.classList.toggle('on', open);
+    btn.classList.toggle('open', open);
     lockPage(open);
     if (tip) { tip.remove(); tip = null; try { sessionStorage.setItem('djk_bot_tip', '1'); } catch (e) {} }
     if (open && !W) {
