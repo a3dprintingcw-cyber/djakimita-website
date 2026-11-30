@@ -146,12 +146,12 @@ admin_head('Points', 'points');
 <div class="ad-box">
   <h2 style="margin-top:0">"<?= welcome_points() ?> free points" email to customers</h2>
   <?php if ($wAt !== ''): ?>
-    <p>Scheduled for <strong><?= e(date('d-m-Y H:i', strtotime($wAt))) ?></strong> (Curaçao time) to <strong><?= (int) setting('welcome_count', '0') ?></strong> customers.</p>
+    <p>Scheduled for <strong><?= e(date('d-m-Y H:i', strtotime($wAt))) ?></strong> (Curaçao time) to <strong><?= (int) setting('welcome_count', '0') ?></strong> customers: <?= (int) setting('welcome_active', '0') ?> with an active account get the points right away, the others get them after renewing before <?= e(date('d-m-Y', strtotime(welcome_until()))) ?>.</p>
     <form method="post" class="ad-actions"><?= csrf_field() ?><button class="btn btn-sm btn-outline" name="action" value="welcome_cancel" onclick="return confirm('Cancel the scheduled email? Nobody will get it.')">Cancel this email</button></form>
   <?php else: ?>
     <p class="ad-muted">Not scheduled.</p>
   <?php endif; ?>
-  <p><strong><?= welcome_claimed($db) ?></strong> customers took their free points so far.</p>
+  <p><strong><?= welcome_claimed($db) ?></strong> customers got their <?= welcome_points() ?> points so far (claimed or renewed).</p>
   <form method="post" class="ad-actions"><?= csrf_field() ?>
     <input class="ad-in" type="email" name="to" value="contact@djakimita.com" style="max-width:260px">
     <button class="btn btn-sm btn-outline" name="action" value="welcome_preview">Send a preview</button></form>

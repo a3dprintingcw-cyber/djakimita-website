@@ -160,8 +160,8 @@ function pts_sync(PDO $db, int $clientId): void
             $pk = $day . ':' . $v['company_id'];
             if (isset($perPartnerDay[$pk]) || ($perDay[$day] ?? 0) >= $r['pts_visit_day_max']) {
                 // remember it got no points, so it is not looked at again
-                $db->prepare("INSERT IGNORE INTO points_ledger (client_id, points, kind, ref, label, created_at, available_at) VALUES (:c, 0, 'visit_none', :r, '', :w, :w)")
-                    ->execute(['c' => $clientId, 'r' => $ref, 'w' => $v['date']]);
+                $db->prepare("INSERT IGNORE INTO points_ledger (client_id, points, kind, ref, label, created_at, available_at) VALUES (:c, 0, 'visit_none', :r, '', :w, :w2)")
+                    ->execute(['c' => $clientId, 'r' => $ref, 'w' => $v['date'], 'w2' => $v['date']]);
                 continue;
             }
             if (pts_add($db, $clientId, $r['pts_visit'], 'visit', $ref, 'Visit: ' . ($v['name'] ?: 'partner'), (string) $v['date'])) {
@@ -190,6 +190,22 @@ function pts_sync(PDO $db, int $clientId): void
             $g->execute(['r' => $ref]);
             pts_add($db, $clientId, -(int) $g->fetchColumn(), 'purchase_back', $ref, 'Order refunded: points taken back');
         }
+    }
+
+    // "Renew and get bonus points" email: bonus once, after paying for an account before the end date
+    try {
+        $wt = $db->prepare("SELECT created_at FROM welcome_targets WHERE client_id = :c AND kind = 'renew'");
+        $wt->execute(['c' => $clientId]);
+        if (($since = $wt->fetchColumn()) && !pts_has($db, 'welcome', (string) $clientId)) {
+            $until = pts_setting($db, 'welcome_renew_until', '2026-12-31') . ' 23:59:59';
+            $st = $db->prepare('SELECT dia_orario FROM sale_receits WHERE user_id = :c AND package BETWEEN 1 AND 5 AND status = 1
+                                AND dia_orario >= :s AND dia_orario <= :u ORDER BY id LIMIT 1');
+            $st->execute(['c' => $clientId, 's' => $since, 'u' => $until]);
+            if ($paidAt = $st->fetchColumn()) {
+                pts_add($db, $clientId, (int) pts_setting($db, 'welcome_points', '100'), 'welcome', (string) $clientId, 'Bonus: account renewed', (string) $paidAt);
+            }
+        }
+    } catch (Throwable $e) {
     }
 
     // Invites: as the inviter, and as the new friend

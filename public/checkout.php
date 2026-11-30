@@ -22,6 +22,30 @@ $form = [
 ];
 $errors = [];
 
+// Renew button in the "100 bonus points" email: fill in what we know about this customer
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && preg_match('/^(\d+)\.([a-f0-9]{20})$/', (string) ($_GET['w'] ?? ''), $wm)) {
+    require_once __DIR__ . '/../app/welcome.php';
+    if (hash_equals(welcome_sig((int) $wm[1]), $wm[2])) {
+        $st = db()->prepare("SELECT c.username, c.lastName, c.email, c.phone,
+                                    (SELECT p.package_id FROM clients_package p WHERE p.users_id = c.id ORDER BY p.expire DESC LIMIT 1) pk
+                             FROM clients c WHERE c.id = :i AND c.active = 1");
+        $st->execute(['i' => (int) $wm[1]]);
+        if ($wc = $st->fetch()) {
+            $form['first'] = trim((string) $wc['username']);
+            $form['last'] = trim((string) $wc['lastName']);
+            $form['email'] = trim((string) $wc['email']);
+            $form['phone'] = trim((string) $wc['phone']);
+            $byPkg = [1 => 'kids', 2 => 'teen', 3 => 'adult', 4 => 'family', 5 => 'senior'];
+            if (!isset($_GET['card']) && isset($byPkg[(int) $wc['pk']]) && in_array($byPkg[(int) $wc['pk']], $cardKeys, true)) {
+                $form['card'] = $byPkg[(int) $wc['pk']];
+            }
+            if ($form['card'] !== 'family') {
+                $form['holders'][0] = trim($form['first'] . ' ' . $form['last']);
+            }
+        }
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $form['card'] = in_array($_POST['card'] ?? '', $cardKeys, true) ? $_POST['card'] : '';
     $form['esim'] = !empty($_POST['esim']) || ($_POST['card'] ?? '') === 'none';
