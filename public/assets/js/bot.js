@@ -19,7 +19,7 @@
     '#djk-bot .hd img{width:42px;height:42px;border-radius:50%;border:2px solid #fff;object-fit:cover}' +
     '#djk-bot .hd b{display:block;font-size:15.5px}#djk-bot .hd small{opacity:.85;font-size:12.5px}' +
     '#djk-bot .hd button{margin-left:auto;background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:4px 8px}' +
-    '#djk-bot .msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}' +
+    '#djk-bot .msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 12px;display:flex;flex-direction:column;gap:10px}' +
     '#djk-bot .row{display:flex;gap:8px;align-items:flex-end}#djk-bot .row.me{justify-content:flex-end}' +
     '#djk-bot .av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}' +
     '#djk-bot .bub{background:#fff;border-radius:16px 16px 16px 4px;padding:10px 12px;max-width:86%;box-shadow:0 1px 3px rgba(0,0,0,.08);white-space:pre-line}' +
@@ -33,7 +33,9 @@
     '#djk-bot .pc img{width:46px;height:46px;border-radius:9px;object-fit:cover;background:#dfe8da}' +
     '#djk-bot .pc span{font-weight:600;font-size:14px}#djk-bot .pc em{display:block;font-style:normal;color:#9a6c00;font-size:12.5px;font-weight:700}' +
     '#djk-bot form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #e3e9de}' +
-    '#djk-bot input{flex:1;border:1.5px solid #cfdcc9;border-radius:999px;padding:10px 14px;font:15px system-ui,sans-serif;outline:none}' +
+    '#djk-bot input{flex:1;border:1.5px solid #cfdcc9;border-radius:999px;padding:10px 14px;font:16px system-ui,sans-serif;outline:none}' +
+    'html.djk-bot-lock,html.djk-bot-lock body{overflow:hidden!important;overscroll-behavior:none}' +
+    '#djk-bot{overscroll-behavior:contain}' +
     '#djk-bot input:focus{border-color:#2f8f3a}' +
     '#djk-bot form button{border:0;background:#2f8f3a;color:#fff;border-radius:999px;width:44px;font-size:18px;cursor:pointer}' +
     '#djk-bot .dots{display:inline-block;letter-spacing:2px;color:#8a978c}' +
@@ -124,14 +126,31 @@
     input.placeholder = W.search;
     botRow('<img class="hello" src="/assets/img/bot/hello.jpg" alt="">' + esc(W.hello) + topics());
   }
+  // While Kadi is open on a phone, the page behind stays where it is
+  var lockY = 0, small = function () { return window.matchMedia('(max-width: 640px)').matches; };
+  function lockPage(on) {
+    var b = document.body, h = document.documentElement;
+    if (on && small()) {
+      lockY = window.scrollY || 0;
+      h.classList.add('djk-bot-lock');
+      b.style.position = 'fixed'; b.style.top = -lockY + 'px'; b.style.left = '0'; b.style.right = '0'; b.style.width = '100%';
+    } else if (!on && h.classList.contains('djk-bot-lock')) {
+      h.classList.remove('djk-bot-lock');
+      b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = ''; b.style.width = '';
+      var hs = h.style.scrollBehavior; h.style.scrollBehavior = 'auto'; window.scrollTo(0, lockY); h.style.scrollBehavior = hs;
+    }
+  }
+  // Touch moves outside the chat list don't scroll the page either
+  box.addEventListener('touchmove', function (e) { if (!e.target.closest('.msgs')) e.preventDefault(); }, { passive: false });
   function toggle() {
     open = !open;
     box.classList.toggle('on', open);
+    lockPage(open);
     if (tip) { tip.remove(); tip = null; try { sessionStorage.setItem('djk_bot_tip', '1'); } catch (e) {} }
     if (open && !W) {
       fetch('/bot.php?t=hello&lang=' + lang, { credentials: 'same-origin' }).then(function (r) { return r.json(); })
-        .then(function (d) { W = d.words; start(); input.focus(); })
+        .then(function (d) { W = d.words; start(); if (!small()) input.focus(); })
         .catch(function () { W = { title: 'Kadi', online: '', search: '', hello: 'Bon bini!', nothing: 'Please send us a message.', contact: 'Contact', topics: '', prices: 'Prices', how: 'How?', partners: 'Partners', family: 'Accounts', points: 'Points', more: 'More' }; start(); });
-    } else if (open) { input.focus(); }
+    } else if (open && !small()) { input.focus(); }
   }
 })();

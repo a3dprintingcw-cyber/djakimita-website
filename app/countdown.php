@@ -212,7 +212,7 @@ function render_countdown(): void
   var timer = setInterval(tick, 1000); tick();
 })();
 </script>
-<?php if ((string) setting('bot_on', '1') !== '0'): ?><script src="/assets/js/bot.js?v=2" defer></script><?php endif; ?>
+<?php if ((string) setting('bot_on', '1') !== '0'): ?><script src="/assets/js/bot.js?v=3" defer></script><?php endif; ?>
 </body>
 </html>
 <?php
