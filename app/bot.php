@@ -175,6 +175,74 @@ function bot_faq_card(string $id, string $lang): ?array
     return bot_card($title, $text, array_map(fn ($l) => bot_link($l[0], $l[1], $w), $f['links']));
 }
 
+/**
+ * Wishes people type ("where to eat", "something with the kids") and the partner categories that fit.
+ * 'cats' are parts of category names (Backend → Categories), so it keeps working when categories change.
+ */
+function bot_intents(): array
+{
+    return [
+        ['w' => 'eat eating hungry food restaurant restaurants dinner lunch breakfast brunch eten etentje honger lekker restaurantje ontbijt kome kuminda hamber restorant almuerso sena', 'cats' => ['restaurant', 'food'],
+         'en' => 'Hungry? These partners give you a discount on food:', 'nl' => 'Honger? Bij deze partners krijg je korting op eten:', 'pap' => 'Bo tin hamber? Serka e partnernan aki bo ta haña deskuento riba kuminda:'],
+        ['w' => 'drink drinks bar bars cocktail cocktails beer drinken borrel bebe bebida', 'cats' => ['drink', 'nightlife'],
+         'en' => 'For a drink:', 'nl' => 'Voor een drankje:', 'pap' => 'Pa un bebida:'],
+        ['w' => 'beach beaches swim swimming snorkel snorkeling dive diving boat sea water jetski strand zwemmen duiken boot zee playa landa sumèrhi boto laman awa', 'cats' => ['water', 'beach', 'boat'],
+         'en' => 'Fun on and in the water:', 'nl' => 'Plezier op en in het water:', 'pap' => 'Plesier riba i den awa:'],
+        ['w' => 'kids kid children child family families toddler baby kinderen kind kids gezin familie mucha yu famia chikitu', 'cats' => ['family', 'kid'],
+         'en' => 'Great with the kids:', 'nl' => 'Leuk met de kinderen:', 'pap' => 'Bon pa bai ku e muchanan:'],
+        ['w' => 'tour tours excursion excursions trip trips sightseeing island rondleiding excursie uitje tripje èkskurshon paseo', 'cats' => ['tour', 'excursion'],
+         'en' => 'Tours and trips:', 'nl' => 'Tours en uitstapjes:', 'pap' => 'Tour i paseo:'],
+        ['w' => 'nature hike hiking adventure outdoor jeep atv natuur wandelen avontuur naturalesa kana aventura', 'cats' => ['nature', 'land', 'adventure'],
+         'en' => 'Nature and adventure:', 'nl' => 'Natuur en avontuur:', 'pap' => 'Naturalesa i aventura:'],
+        ['w' => 'animal animals zoo dolphin dolphins ostrich dieren dierentuin dolfijn bestia dolfeen', 'cats' => ['animal', 'zoo', 'park'],
+         'en' => 'Meet the animals:', 'nl' => 'Dieren bekijken:', 'pap' => 'Mira e bestianan:'],
+        ['w' => 'museum museums culture history art cultuur geschiedenis kunst kultura historia arte', 'cats' => ['museum', 'culture'],
+         'en' => 'Culture and history:', 'nl' => 'Cultuur en geschiedenis:', 'pap' => 'Kultura i historia:'],
+        ['w' => 'party nightlife night club music dance uitgaan feest muziek fiesta musika baila anochi', 'cats' => ['nightlife', 'music', 'entertainment'],
+         'en' => 'Going out:', 'nl' => 'Uitgaan:', 'pap' => 'Sali:'],
+        ['w' => 'spa massage relax relaxing wellness beauty pamper ontspannen schoonheid relahá bunitesa', 'cats' => ['beauty', 'wellness', 'spa'],
+         'en' => 'Relax and feel good:', 'nl' => 'Ontspannen en genieten:', 'pap' => 'Relahá i sinti bo bon:'],
+        ['w' => 'shop shopping store buy winkelen winkel kumpra tienda', 'cats' => ['shop'],
+         'en' => 'Shopping:', 'nl' => 'Winkelen:', 'pap' => 'Kumpra:'],
+        ['w' => 'car rental rent auto huren huurauto outo hür', 'cats' => ['car'],
+         'en' => 'Car rental:', 'nl' => 'Auto huren:', 'pap' => 'Hür outo:'],
+        ['w' => 'hotel hotels stay sleep overnachten slapen hotèl drumi keda', 'cats' => ['hotel', 'stay'],
+         'en' => 'Places to stay:', 'nl' => 'Overnachten:', 'pap' => 'Pa keda drumi:'],
+        ['w' => 'workshop workshops course courses learn creative cursus leren creatief kurso siña', 'cats' => ['workshop', 'course'],
+         'en' => 'Workshops and courses:', 'nl' => 'Workshops en cursussen:', 'pap' => 'Workshop i kurso:'],
+    ];
+}
+
+/** Partners for a wish: all partners in the matching categories (main or extra category), best discount first. */
+function bot_intent_card(array $intent, string $lang): ?array
+{
+    $ids = [];
+    foreach (categories() as $c) {
+        foreach ($intent['cats'] as $part) {
+            if (str_contains(mb_strtolower($c['name']), $part)) {
+                $ids[] = (int) $c['id'];
+            }
+        }
+    }
+    $seen = [];
+    $list = [];
+    foreach (array_unique($ids) as $cid) {
+        foreach (partners($cid) as $p) {
+            if (!isset($seen[$p['id']])) {
+                $seen[$p['id']] = true;
+                $list[] = $p;
+            }
+        }
+    }
+    if (!$list) {
+        return null;
+    }
+    usort($list, fn ($a, $b) => (float) ($b['best_percent'] ?? 0) <=> (float) ($a['best_percent'] ?? 0));
+    $w = bot_words($lang);
+    $more = count($list) > 6 ? [[$w['all'] . ' (' . count($list) . ')', '/partners.php?cat=' . $ids[0]]] : [];
+    return bot_card('', $intent[$lang] ?? $intent['en'], $more, bot_partner_cards($list, 6));
+}
+
 /** Answer for a button (topic) or typed question. Returns a list of cards. */
 function bot_answer(string $topic, string $q, string $lang): array
 {
@@ -206,6 +274,24 @@ function bot_answer(string $topic, string $q, string $lang): array
     }
     $words = array_filter(preg_split('/[^\p{L}\p{N}\']+/u', $q), fn ($x) => mb_strlen($x) >= 3);
     $cards = [];
+    // Wishes first: "where to eat", "something for the kids", "beach"
+    foreach (bot_intents() as $in) {
+        $iw = ' ' . $in['w'] . ' ';
+        foreach ($words as $wd) {
+            if (str_contains($iw, ' ' . $wd . ' ')) {
+                if ($c = bot_intent_card($in, $lang)) {
+                    $cards[] = $c;
+                }
+                break;
+            }
+        }
+        if (count($cards) >= 2) {
+            break;
+        }
+    }
+    if ($cards) {
+        return $cards;
+    }
     $special = [
         'prices' => 'price prices prijs prijzen preis cost kost costs how much hoeveel kuantu plaka money geld',
         'points' => 'point points punten punto reward rewards beloning premio invite uitnodig invita birthday verjaardag kumpleaño',
@@ -216,7 +302,7 @@ function bot_answer(string $topic, string $q, string $lang): array
         $kw = ' ' . $f['kw'] . ' ';
         $s = 0;
         foreach ($words as $wd) {
-            if (str_contains($kw, ' ' . $wd) || str_contains($kw, $wd . ' ')) {
+            if (str_contains($kw, ' ' . $wd . ' ')) {
                 $s++;
             }
         }
