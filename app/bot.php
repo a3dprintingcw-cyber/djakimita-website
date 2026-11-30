@@ -29,7 +29,7 @@ function bot_faq(): array
             'links' => [],
         ],
         'visits' => [
-            'kw' => 'visit visits bezoek bezoeken bishita how many times hoeveel keer kuantu biaha limit used op gebruikt extra',
+            'kw' => 'visit visits bezoek bezoeken bishita times keer biaha limit used gebruikt extra',
             'en' => ['How many times can I use it?', "Each partner has a number of visits per account. You see how many you have left on the partner's page in the app. Used them all? You can get an extra visit there with your points."],
             'nl' => ['Hoe vaak kan ik het gebruiken?', "Elke partner heeft een aantal bezoeken per account. Op de pagina van de partner in de app zie je hoeveel je er nog hebt. Allemaal gebruikt? Dan kun je daar een extra bezoek nemen met je punten."],
             'pap' => ['Kuantu biaha mi por usa e?', "Kada partner tin un kantidat di bishita pa account. Riba e página di e partner den e app bo ta mira kuantu bo tin ainda. Bo a usa nan tur? Bo por tuma un bishita ekstra einan ku bo puntonan."],
@@ -43,7 +43,7 @@ function bot_faq(): array
             'links' => [['buy', '/checkout.php']],
         ],
         'password' => [
-            'kw' => 'password wachtwoord kontraseña forgot vergeten lubida login inloggen log in cannot kan niet no por',
+            'kw' => 'password wachtwoord kontraseña forgot vergeten lubida lubidá login inloggen',
             'en' => ['I can\'t log in', "Use \"Forgot your password?\" on the login page: you get an email with a link to make a new password. Still stuck? Send us a message."],
             'nl' => ['Ik kan niet inloggen', "Gebruik \"Wachtwoord vergeten?\" op de inlogpagina: je krijgt een e-mail met een link om een nieuw wachtwoord te maken. Lukt het nog niet? Stuur ons een bericht."],
             'pap' => ['Mi no por log in', "Usa \"Lubidá bo kontraseña?\" riba e página di log in: bo ta haña un e-mail ku un link pa traha un kontraseña nobo. Ainda no ta bai? Manda nos un mensahe."],
@@ -188,7 +188,7 @@ function bot_intents(): array
          'en' => 'For a drink:', 'nl' => 'Voor een drankje:', 'pap' => 'Pa un bebida:'],
         ['w' => 'beach beaches swim swimming snorkel snorkeling dive diving boat sea water jetski strand zwemmen duiken boot zee playa landa sumèrhi boto laman awa', 'cats' => ['water', 'beach', 'boat'],
          'en' => 'Fun on and in the water:', 'nl' => 'Plezier op en in het water:', 'pap' => 'Plesier riba i den awa:'],
-        ['w' => 'kids kid children child family families toddler baby kinderen kind kids gezin familie mucha yu famia chikitu', 'cats' => ['family', 'kid'],
+        ['w' => 'kids kid children child family families toddler baby kinderen kind kids gezin familie mucha muchanan yu yunan famia chikitu', 'cats' => ['family', 'kid'],
          'en' => 'Great with the kids:', 'nl' => 'Leuk met de kinderen:', 'pap' => 'Bon pa bai ku e muchanan:'],
         ['w' => 'tour tours excursion excursions trip trips sightseeing island rondleiding excursie uitje tripje èkskurshon paseo', 'cats' => ['tour', 'excursion'],
          'en' => 'Tours and trips:', 'nl' => 'Tours en uitstapjes:', 'pap' => 'Tour i paseo:'],
@@ -243,6 +243,30 @@ function bot_intent_card(array $intent, string $lang): ?array
     return bot_card('', $intent[$lang] ?? $intent['en'], $more, bot_partner_cards($list, 6));
 }
 
+/** The language a typed question is written in (null when not clear): Papiamentu, Dutch or English. */
+function bot_detect_lang(string $q): ?string
+{
+    $words = preg_split('/[^\p{L}\']+/u', mb_strtolower($q));
+    $lists = [
+        'pap' => 'unda kiko kon kuantu ki bo mi nos ta por kier ke kome hamber bebe bai mester yuda kumpra preis kaminda mucha yu kosta bon dia bon tardi danki pakiko awor tin no ta e un pa riba den serka',
+        'nl' => 'waar wat hoe hoeveel welke ik je jij mijn wij kan kunnen wil eten drinken met de het een voor kinderen kosten kost graag hallo dank bedankt niet',
+        'en' => 'where what how much which can could want eat drink with the for kids price cost please hello thanks need find my is are',
+    ];
+    $score = ['pap' => 0, 'nl' => 0, 'en' => 0];
+    foreach ($lists as $l => $list) {
+        $set = array_flip(explode(' ', $list));
+        foreach ($words as $w) {
+            if ($w !== '' && isset($set[$w])) {
+                $score[$l]++;
+            }
+        }
+    }
+    arsort($score);
+    $top = array_key_first($score);
+    $vals = array_values($score);
+    return $vals[0] >= 1 && $vals[0] > $vals[1] ? $top : null;
+}
+
 /** Answer for a button (topic) or typed question. Returns a list of cards. */
 function bot_answer(string $topic, string $q, string $lang): array
 {
@@ -267,7 +291,11 @@ function bot_answer(string $topic, string $q, string $lang): array
         return [bot_faq_card($topic, $lang)];
     }
 
-    // Typed question: match the ready answers by words, then partners and categories by name
+    // Typed question: answer in the language it is written in
+    if (($typed = bot_detect_lang($q)) && $typed !== $lang) {
+        return bot_answer('', $q, $typed);
+    }
+    // Match the ready answers by words, then partners and categories by name
     $q = mb_strtolower(trim($q));
     if ($q === '') {
         return [];
@@ -293,7 +321,7 @@ function bot_answer(string $topic, string $q, string $lang): array
         return $cards;
     }
     $special = [
-        'prices' => 'price prices prijs prijzen preis cost kost costs how much hoeveel kuantu plaka money geld',
+        'prices' => 'price prices prijs prijzen preis cost kost kosten costs kosta expensive duur karu plaka money geld',
         'points' => 'point points punten punto reward rewards beloning premio invite uitnodig invita birthday verjaardag kumpleaño',
         'partners' => 'partner partners where waar kaminda places plekken lugá',
     ];
