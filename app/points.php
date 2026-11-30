@@ -511,8 +511,8 @@ function pts_buy_extra_scan(PDO $db, int $clientId, int $companyId, int $account
         if ($v['total'] <= 0) {
             return ['ok' => false, 'why' => 'Your account has no visits at this partner.'];
         }
-        if ($v['left'] > 0) {
-            return ['ok' => false, 'why' => 'You still have visits left here.'];
+        if ($v['left'] > 1) {
+            return ['ok' => false, 'why' => 'You can buy extra visits when you have 1 visit left here.'];
         }
         pts_sync($db, $clientId);
         if (pts_balance($db, $clientId) < $cost) {
