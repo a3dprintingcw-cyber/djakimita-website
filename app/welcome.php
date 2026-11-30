@@ -20,12 +20,12 @@ function welcome_link(int $clientId): string
     return rtrim((string) config('base_url'), '/') . '/welcome.php?c=' . $clientId . '&t=' . welcome_sig($clientId);
 }
 
-/** One row per email address: the oldest customer id with that email. Leaves out deleted and test (margin) addresses. */
+/** One row per email address: the oldest customer id with that email. Leaves out blocked, deleted and test (margin) addresses. */
 function welcome_recipients(PDO $db): array
 {
     return $db->query("SELECT MIN(id) id, LOWER(TRIM(email)) email, SUBSTRING_INDEX(TRIM(MIN(username)), ' ', 1) first
                        FROM clients
-                       WHERE email LIKE '%_@_%._%' AND email NOT LIKE '%@deleted.invalid' AND LOWER(email) NOT LIKE '%margin%'
+                       WHERE active = 1 AND email LIKE '%_@_%._%' AND email NOT LIKE '%@deleted.invalid' AND LOWER(email) NOT LIKE '%margin%'
                        GROUP BY LOWER(TRIM(email)) ORDER BY id")->fetchAll();
 }
 
