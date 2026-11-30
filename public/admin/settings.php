@@ -21,6 +21,11 @@ admin_post(function () use ($db, $me) {
             admin_log('notify_settings', implode(', ', $list));
             flash('Saved.');
             break;
+        case 'bot':
+            set_setting('bot_on', empty($_POST['bot_on']) ? '0' : '1');
+            admin_log('bot_' . (empty($_POST['bot_on']) ? 'off' : 'on'));
+            flash('Saved.');
+            break;
         case 'brevo_key':
             $k = trim((string) ($_POST['brevo_key'] ?? ''));
             if (str_starts_with($k, 'xsmtpsib-')) {
@@ -224,6 +229,12 @@ admin_head('Settings', 'settings');
   <?php else: ?>
     <div class="full ad-actions"><button class="btn btn-sm" name="action" value="preview_link">Make a preview link</button></div>
   <?php endif; ?>
+</form>
+
+<form method="post" class="ad-box ad-form"><?= csrf_field() ?>
+  <h2 class="full" style="margin-top:0">Website helper bot</h2>
+  <label class="check full"><input type="checkbox" name="bot_on" value="1"<?= (string) setting('bot_on', '1') !== '0' ? ' checked' : '' ?>> <span><strong>Show the cactus helper</strong> in the corner of the website. It answers questions about prices, accounts, partners, points and how it works, in English, Dutch and Papiamento. Free, no AI: answers come from the website itself, so they are always up to date.</span></label>
+  <div class="full"><button class="btn btn-sm" name="action" value="bot">Save</button></div>
 </form>
 
 <?php $bk = brevo_key(); ?>

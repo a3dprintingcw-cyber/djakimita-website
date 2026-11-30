@@ -186,8 +186,10 @@ function partner_count(): int
 
 function best_discount(): int
 {
+    // Highest real discount: a free item (100%) is not a discount on a price, so it doesn't count here
     $st = db()->prepare('SELECT MAX(d.the_percent) FROM voucher_company_info_deals d
-                         JOIN voucher_company v ON v.id = d.company_id AND v.active = 1 AND v.country = :c');
+                         JOIN voucher_company v ON v.id = d.company_id AND v.active = 1 AND v.country = :c
+                         WHERE d.the_percent < 100');
     $st->execute(['c' => country_id()]);
     return (int) round((float) $st->fetchColumn());
 }
