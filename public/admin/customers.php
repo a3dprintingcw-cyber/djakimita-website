@@ -205,6 +205,22 @@ admin_post(function () use ($id, $db, $cardTypes) {
             admin_log('card_given', $cardTypes[$pkg] . ' account to customer #' . $id . ' until ' . $d . ' · ' . trim((string) ($_POST['why'] ?? '')));
             flash('Account added. It shows in the app right away.');
             break;
+        case 'delete_customer':
+            // Same as when a customer deletes their own account: personal data and photos go, payments stay without a name
+            if (admin_role() !== 'admin') {
+                throw new RuntimeException('Only admins can delete customers.');
+            }
+            if (mb_strtolower(trim((string) ($_POST['confirm'] ?? ''))) !== mb_strtolower(trim((string) $c['email']))) {
+                throw new RuntimeException('Type the email address of this customer exactly to delete.');
+            }
+            require_once __DIR__ . '/../../app/devices.php';
+            require_once __DIR__ . '/../../app/account.php';
+            try { dev_clear($db, $id); } catch (Throwable $e) {}
+            delete_client_account($id);
+            admin_log('customer_deleted', '#' . $id . ' ' . $c['email']);
+            flash('Customer deleted. Their name, email, phone and photos are gone. Paid orders stay in the numbers without a name.');
+            header('Location: /admin/customers.php');
+            exit;
         case 'phones_clear':
             require_once __DIR__ . '/../../app/devices.php';
             dev_clear($db, $id);
@@ -417,6 +433,27 @@ if ($id) {
       <?php endforeach; ?>
       <?php if (!$orders): ?><tr><td colspan="4" class="ad-muted">No orders.</td></tr><?php endif; ?></tbody>
     </table></div>
+
+    <?php if (admin_role() === 'admin' && !str_ends_with((string) $c['email'], '@deleted.invalid')): ?>
+    <details class="ad-box" style="margin-top:16px"><summary class="btn btn-sm btn-outline" style="color:#8a2216;border-color:#8a2216">Delete this customer</summary>
+      <form method="post" class="ad-actions" style="margin-top:10px"><?= csrf_field() ?>
+        <span class="ad-muted">Removes name, email, phone, photos and logs out all phones. Paid orders stay in the numbers without a name. Type the email to confirm:</span>
+        <input class="ad-in" type="text" name="confirm" id="cdel-mail" placeholder="<?= e($c['email']) ?>" style="max-width:280px" autocomplete="off">
+        <button class="btn btn-sm btn-outline" name="action" value="delete_customer" id="cdel-btn" disabled style="color:#8a2216;border-color:#8a2216;opacity:.4">Delete for good</button>
+      </form>
+      <script>
+      (function () {
+        var want = <?= json_encode(mb_strtolower(trim((string) $c['email'])), JSON_HEX_TAG | JSON_HEX_APOS) ?>;
+        var box = document.getElementById('cdel-mail'), btn = document.getElementById('cdel-btn');
+        box.addEventListener('input', function () { var ok = box.value.trim().toLowerCase() === want; btn.disabled = !ok; btn.style.opacity = ok ? 1 : .4; });
+        btn.addEventListener('click', function (e) {
+          if (!confirm('Are you being clumsy? 😅\n\nYou are about to DELETE customer ' + want + ' for good.\n\nClick OK only if you really mean it.')) { e.preventDefault(); return; }
+          if (!confirm('Last chance! Delete this customer forever? This can NOT be undone.\n\n(Tip: to only block them, untick Active under Details.)')) { e.preventDefault(); }
+        });
+      })();
+      </script>
+    </details>
+    <?php endif; ?>
     <?php
     admin_foot();
     exit;

@@ -77,6 +77,20 @@ admin_post(function () use ($db) {
             admin_log('reward_code_used', '#' . (int) $_POST['id']);
             flash('Marked as given.');
             break;
+        case 'welcome_preview':
+            require_once __DIR__ . '/../../app/welcome.php';
+            $to = trim((string) ($_POST['to'] ?? ''));
+            if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                throw new RuntimeException('Fill in a valid email address.');
+            }
+            flash(welcome_preview($to) ? 'Preview sent to ' . $to . '.' : 'Could not send: ' . ($GLOBALS['brevo_last_error'] ?? 'unknown error'));
+            break;
+        case 'welcome_cancel':
+            require_once __DIR__ . '/../../app/welcome.php';
+            $n = welcome_cancel();
+            admin_log('welcome_email_cancelled', $n . ' batch(es)');
+            flash('The scheduled email is cancelled. Nobody gets it.');
+            break;
         case 'claim_cancel':
             $ok = pts_cancel_claim($db, (int) $_POST['id']);
             admin_log('reward_code_cancelled', '#' . (int) $_POST['id']);
@@ -126,6 +140,21 @@ admin_head('Points', 'points');
   <div class="ad-card"><span>Status</span><b><?= $on ? 'On' : 'Off' ?></b><?php if ($on): ?><span> since <?= e(date('d-m-Y', strtotime($rules['points_start']))) ?></span><?php endif; ?></div>
   <div class="ad-card"><span>Points given out</span><b><?= number_format((int) $tot['given'], 0, ',', '.') ?></b></div>
   <div class="ad-card"><span>Points spent on rewards</span><b><?= number_format((int) $tot['spent'], 0, ',', '.') ?></b></div>
+</div>
+
+<?php require_once __DIR__ . '/../../app/welcome.php'; $wAt = (string) setting('welcome_at', ''); ?>
+<div class="ad-box">
+  <h2 style="margin-top:0">"<?= welcome_points() ?> free points" email to customers</h2>
+  <?php if ($wAt !== ''): ?>
+    <p>Scheduled for <strong><?= e(date('d-m-Y H:i', strtotime($wAt))) ?></strong> (Curaçao time) to <strong><?= (int) setting('welcome_count', '0') ?></strong> customers.</p>
+    <form method="post" class="ad-actions"><?= csrf_field() ?><button class="btn btn-sm btn-outline" name="action" value="welcome_cancel" onclick="return confirm('Cancel the scheduled email? Nobody will get it.')">Cancel this email</button></form>
+  <?php else: ?>
+    <p class="ad-muted">Not scheduled.</p>
+  <?php endif; ?>
+  <p><strong><?= welcome_claimed($db) ?></strong> customers took their free points so far.</p>
+  <form method="post" class="ad-actions"><?= csrf_field() ?>
+    <input class="ad-in" type="email" name="to" value="contact@djakimita.com" style="max-width:260px">
+    <button class="btn btn-sm btn-outline" name="action" value="welcome_preview">Send a preview</button></form>
 </div>
 
 <form method="post" class="ad-box ad-form"><?= csrf_field() ?>
