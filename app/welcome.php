@@ -34,23 +34,53 @@ function welcome_subject(): string
     return '🎁 ' . welcome_points() . " free points for you: the new Dj'aki mi ta! is here";
 }
 
-/** The email. {{params.name}} and {{params.link}} are filled in by Brevo for each customer. */
+/** The email. {{params.name}} and {{params.link}} are filled in by Brevo for each customer. Tables + inline styles, so it looks right in Gmail, Outlook and phones. */
 function welcome_html(string $name = '{{params.name}}', string $link = '{{params.link}}'): string
 {
     $p = welcome_points();
-    $btn = 'display:inline-block;background:#187c19;color:#fff;padding:14px 26px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:17px';
-    return dm_mail('Bon bini na e Dj\'aki mi ta! nobo! 🎉',
-        '<p>Hi ' . $name . ',</p>'
-        . '<p>The new Dj\'aki mi ta! is live: a new website and a new app, with more partners and a brand new points system.</p>'
-        . '<p>To celebrate, we are giving you <strong>' . $p . ' free points</strong>. Tap the button and they are added to your account right away.</p>'
-        . '<p style="text-align:center;margin:26px 0"><a href="' . $link . '" style="' . $btn . '">Get my ' . $p . ' free points</a></p>'
-        . '<p style="margin-bottom:6px"><strong>What can you do with points?</strong></p>'
-        . '<ul style="margin-top:0;padding-left:20px;line-height:1.6"><li>Swap them for rewards, like a keychain, a mug or a T-shirt</li>'
-        . '<li>Buy extra visits at your favourite partner</li>'
-        . '<li>Earn more by visiting partners, inviting friends and on your birthday</li></ul>'
-        . '<p>Log in with this email address. Forgot your password? Choose a new one on the login page.</p>'
-        . '<p>Masha danki and see you soon!<br>The Dj\'aki mi ta! team</p>'
-        . '<p style="color:#6b776d;font-size:12px;margin-top:22px">You get this email because you have a Dj\'aki mi ta! account. The button works once per person.</p>');
+    $b = rtrim((string) config('base_url'), '/');
+    $font = "font-family:'Helvetica Neue',Arial,Helvetica,sans-serif";
+    $btn = fn(string $txt) => '<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td style="border-radius:999px;background:#f3c234;box-shadow:0 4px 0 #c99a12">'
+        . '<a href="' . $link . '" style="display:inline-block;padding:18px 36px;' . $font . ';font-size:19px;font-weight:800;color:#0f3d14;text-decoration:none;border-radius:999px">' . $txt . '</a></td></tr></table>';
+    $row = fn(string $icon, string $title, string $text) => '<tr><td width="54" valign="top" style="padding:10px 0;font-size:30px;line-height:1">' . $icon . '</td>'
+        . '<td valign="top" style="padding:10px 0;' . $font . ';color:#17221a"><b style="font-size:16px">' . $title . '</b><br><span style="font-size:14.5px;color:#4f5d52;line-height:1.5">' . $text . '</span></td></tr>';
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+        . '<body style="margin:0;padding:0;background:#eef4ea">'
+        . '<div style="display:none;max-height:0;overflow:hidden">Your ' . $p . ' free points are waiting. Tap to claim them in the new Dj\'aki mi ta! app.</div>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef4ea"><tr><td align="center" style="padding:20px 10px">'
+        . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:22px;overflow:hidden">'
+        // logo
+        . '<tr><td align="center" style="padding:20px 20px 14px"><img src="' . $b . '/assets/img/logo-word.png" alt="Dj\'aki mi ta!" height="54" style="height:54px;display:block;border:0"></td></tr>'
+        // beach photo
+        . '<tr><td><img src="' . $b . '/assets/img/hero-beach.jpg" alt="" width="600" style="width:100%;max-width:600px;height:auto;display:block;border:0"></td></tr>'
+        // gift block
+        . '<tr><td align="center" style="background:#187c19;padding:30px 24px 34px;' . $font . ';color:#ffffff">'
+        . '<div style="font-size:15px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:#bfe6b4">A gift for you, ' . $name . '</div>'
+        . '<div style="font-size:72px;line-height:1;font-weight:900;color:#f3c234;margin:14px 0 2px">' . $p . '</div>'
+        . '<div style="font-size:26px;font-weight:800;margin-bottom:12px">FREE POINTS 🎁</div>'
+        . '<div style="font-size:16.5px;line-height:1.55;color:#e4f3df;max-width:440px;margin:0 auto 24px">The new Dj\'aki mi ta! is here! A brand new app, more partners and now you collect points too. Here are ' . $p . ' to get you started.</div>'
+        . $btn('Claim my ' . $p . ' free points →')
+        . '<div style="font-size:13px;color:#bfe6b4;margin-top:14px">One tap and they are in your account</div>'
+        . '</td></tr>'
+        // what's new
+        . '<tr><td style="padding:28px 30px 6px;' . $font . '"><div style="font-size:21px;font-weight:800;color:#0f3d14;margin-bottom:6px">What\'s new?</div>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+        . $row('🏝️', '60+ partners all over Curaçao', 'Restaurants, beaches, tours, spas and more, with discounts up to 59%.')
+        . $row('⭐', 'Collect points', 'For every visit at a partner, for inviting friends and on your birthday.')
+        . $row('🎁', 'Swap points for rewards', 'A keychain, a mug, a T-shirt or extra visits at your favourite place.')
+        . $row('📱', 'Everything in one app', 'Your account, your discounts and your points always in your pocket.')
+        . '</table></td></tr>'
+        // Kadi
+        . '<tr><td style="padding:10px 30px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff8e1;border-radius:18px"><tr>'
+        . '<td width="120" valign="bottom" style="padding:12px 0 0 12px"><img src="' . $b . '/assets/img/bot/kadi.png" alt="Kadi" width="110" style="width:110px;height:auto;display:block;border:0"></td>'
+        . '<td valign="middle" style="padding:16px 18px;' . $font . ';color:#17221a"><b style="font-size:18px">Bon bini bek! 👋</b><br><span style="font-size:15px;line-height:1.5;color:#4f5d52">I\'m Kadi. Your points are ready and waiting. Claim them, open the app and see which rewards you can get!</span></td>'
+        . '</tr></table></td></tr>'
+        // second button
+        . '<tr><td align="center" style="padding:26px 24px 10px">' . $btn('Get my ' . $p . ' points') . '</td></tr>'
+        . '<tr><td align="center" style="padding:10px 30px 26px;' . $font . ';font-size:14px;color:#4f5d52;line-height:1.55">Log in with this email address.<br>Forgot your password? Choose a new one on the login page.<br><br><b style="color:#0f3d14">Masha danki and see you soon!</b><br>The Dj\'aki mi ta! team</td></tr>'
+        . '</table>'
+        . '<div style="' . $font . ';font-size:12px;color:#6b776d;padding:16px 10px;max-width:560px;line-height:1.5">You get this email because you have a Dj\'aki mi ta! account. The button works once per person.<br>Dj\'aki mi ta! · Curaçao · <a href="mailto:contact@djakimita.com" style="color:#6b776d">contact@djakimita.com</a></div>'
+        . '</td></tr></table></body></html>';
 }
 
 function welcome_brevo(array $payload): array
