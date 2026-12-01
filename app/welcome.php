@@ -23,11 +23,13 @@ function welcome_link(int $clientId): string
 /** One row per email address: the oldest customer id with that email. Leaves out blocked, deleted and test (margin) addresses. */
 function welcome_recipients(PDO $db): array
 {
-    return $db->query("SELECT MIN(c.id) id, LOWER(TRIM(c.email)) email, SUBSTRING_INDEX(TRIM(MIN(c.username)), ' ', 1) first,
+    $rows = $db->query("SELECT MIN(c.id) id, LOWER(TRIM(c.email)) email, SUBSTRING_INDEX(TRIM(MIN(c.username)), ' ', 1) first,
                               MAX(EXISTS(SELECT 1 FROM clients_package p WHERE p.users_id = c.id AND p.expire >= CURDATE())) active
                        FROM clients c
                        WHERE c.active = 1 AND c.email LIKE '%_@_%._%' AND c.email NOT LIKE '%@deleted.invalid' AND LOWER(c.email) NOT LIKE '%margin%'
                        GROUP BY LOWER(TRIM(c.email)) ORDER BY id")->fetchAll();
+    // Brevo refuses the whole batch for one broken address, so leave those out
+    return array_values(array_filter($rows, fn($r) => filter_var($r['email'], FILTER_VALIDATE_EMAIL) && !preg_match('/[^\x21-\x7e]/', $r['email'])));
 }
 
 function welcome_until(): string
@@ -127,9 +129,9 @@ function welcome_preview(string $to): bool
 }
 
 /** Schedule the email for every recipient at $whenIso (e.g. 2026-12-01T07:00:00-04:00). Batches of 500. */
-function welcome_schedule(PDO $db, string $whenIso): array
+function welcome_schedule(PDO $db, string $whenIso, ?array $groups = null): array
 {
-    if (setting('welcome_batches', '') !== '') {
+    if ($groups === null && setting('welcome_batches', '') !== '') {
         throw new RuntimeException('Already scheduled. Cancel it first.');
     }
     $rows = welcome_recipients($db);
@@ -138,8 +140,8 @@ function welcome_schedule(PDO $db, string $whenIso): array
     foreach ($rows as $r) {
         $ins->execute(['c' => $r['id'], 'k' => (int) $r['active'] ? 'active' : 'renew']);
     }
-    $batches = [];
-    foreach ([false, true] as $renew) {
+    $batches = json_decode((string) setting('welcome_batches', '[]'), true) ?: [];
+    foreach ($groups ?? [false, true] as $renew) {
         $group = array_values(array_filter($rows, fn($r) => (bool) (int) $r['active'] !== $renew));
         foreach (array_chunk($group, 500) as $chunk) {
             $versions = array_map(fn($r) => [
