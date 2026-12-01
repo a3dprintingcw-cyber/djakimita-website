@@ -70,7 +70,7 @@ page_header("Dj'aki mi ta! · " . t('hero.title'));
         <h2><?= e(t('deals.title')) ?></h2>
         <p class="muted"><?= e(t('deals.text')) ?></p>
       </div>
-      <a class="more" href="/partners.php"><?= e(t('deals.all')) ?> <?= icon('arrow', 18) ?></a>
+      <a class="more" href="/partners.php"><?= e(t('home.all_partners')) ?> <?= icon('arrow', 18) ?></a>
     </div>
     <div class="grid-partners">
       <?php foreach ($featured as $p): ?>
