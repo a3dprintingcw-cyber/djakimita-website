@@ -197,6 +197,21 @@ function render_countdown(): void
   var box = document.getElementById('cd'), end = +box.dataset.end, el = {};
   box.querySelectorAll('[data-u]').forEach(function (n) { el[n.dataset.u] = n; });
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function confetti() {
+    var c = document.createElement('canvas'), x = c.getContext('2d'), W, H, p = [], cols = ['#f3c234', '#187c19', '#ffffff', '#e94e3c', '#2aa8e0', '#ff8fb1'];
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999';
+    document.body.appendChild(c);
+    function size() { W = c.width = innerWidth * devicePixelRatio; H = c.height = innerHeight * devicePixelRatio; }
+    size(); addEventListener('resize', size);
+    for (var i = 0; i < 260; i++) p.push({ x: Math.random() * W, y: -Math.random() * H, w: (6 + Math.random() * 8) * devicePixelRatio, h: (8 + Math.random() * 10) * devicePixelRatio,
+      vy: (2 + Math.random() * 4) * devicePixelRatio, vx: (Math.random() - .5) * 3 * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[i % cols.length] });
+    (function draw() {
+      x.clearRect(0, 0, W, H);
+      p.forEach(function (q) { q.y += q.vy; q.x += q.vx; q.r += q.vr; if (q.y > H) { q.y = -20; q.x = Math.random() * W; }
+        x.save(); x.translate(q.x, q.y); x.rotate(q.r); x.fillStyle = q.c; x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); x.restore(); });
+      requestAnimationFrame(draw);
+    })();
+  }
   function tick() {
     var left = Math.max(0, Math.floor((end - Date.now()) / 1000));
     el.d.textContent = Math.floor(left / 86400);
@@ -206,7 +221,8 @@ function render_countdown(): void
     if (left === 0) {
       clearInterval(timer);
       document.getElementById('cd-live').hidden = false;
-      setTimeout(function () { location.reload(); }, 2500 + Math.random() * 4000);
+      confetti();
+      setTimeout(function () { location.reload(); }, 7000 + Math.random() * 3000);
     }
   }
   var timer = setInterval(tick, 1000); tick();
