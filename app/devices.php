@@ -19,8 +19,22 @@ function dev_setting(PDO $db, string $k, string $default): string
     }
 }
 
+// The test account for the app store reviewers (Google, Apple). They use many phones,
+// so phone changes are not counted for this one account. Customers keep the normal rule.
+const DEV_REVIEW_EMAIL = 'appreview@djakimita.com';
+
+function dev_is_review(PDO $db, int $clientId): bool
+{
+    $st = $db->prepare('SELECT COUNT(*) FROM clients WHERE id = :c AND LOWER(email) = :e');
+    $st->execute(['c' => $clientId, 'e' => DEV_REVIEW_EMAIL]);
+    return (int) $st->fetchColumn() > 0;
+}
+
 function dev_limit(PDO $db, int $clientId): int
 {
+    if (dev_is_review($db, $clientId)) {
+        return 10;
+    }
     $st = $db->prepare('SELECT COUNT(*) FROM clients_package WHERE users_id = :c AND package_id = 4 AND expire >= CURDATE()');
     $st->execute(['c' => $clientId]);
     $family = (int) $st->fetchColumn() > 0;
@@ -75,12 +89,15 @@ function dev_register(PDO $db, int $clientId, string $label, string $uid): array
     $changed = false;
     if (count($phones) >= $limit) {
         $changes = dev_changes($db, $clientId);
-        if (count($changes) >= dev_changes_allowed($db)) {
+        $review = dev_is_review($db, $clientId);
+        if (!$review && count($changes) >= dev_changes_allowed($db)) {
             $first = $changes[0] ?? date('Y-m-d H:i:s');
             return ['ok' => false, 'next' => date('Y-m-d', strtotime($first . ' +12 months'))];
         }
-        $db->prepare('INSERT INTO client_device_changes (client_id, label, created_at) VALUES (:c, :l, NOW())')
-            ->execute(['c' => $clientId, 'l' => $label]);
+        if (!$review) {
+            $db->prepare('INSERT INTO client_device_changes (client_id, label, created_at) VALUES (:c, :l, NOW())')
+                ->execute(['c' => $clientId, 'l' => $label]);
+        }
         $retire = array_slice($phones, $limit - 1);
         $db->exec('UPDATE client_devices SET retired_at = NOW(), active = 0, token_hash = NULL WHERE id IN (' . implode(',', $retire) . ')');
         $changed = true;
